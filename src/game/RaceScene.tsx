@@ -7,43 +7,76 @@ export interface Lane extends Racer {
   isPlayer?: boolean;
 }
 
-const SKYLINE = [40, 70, 55, 90, 35, 110, 60, 80, 45, 120, 65, 50, 95, 40, 75, 100, 55, 85, 45, 70];
+const FAR = [30, 55, 40, 70, 45, 85, 35, 60, 50, 75, 40, 65, 55, 80, 45, 60, 35, 70];
+const NEAR = [50, 80, 60, 95, 55, 70, 100, 65, 85, 50, 90, 60, 75, 55];
 
-/** Side-view 4-lane road. Layout only; game logic will drive `progress` and `typed` later. */
+function Skyline({ heights, className, windows }: { heights: number[]; className: string; windows?: boolean }) {
+  return (
+    <div className="absolute inset-x-0 bottom-0 flex h-full items-end gap-1.5">
+      {heights.map((h, i) => (
+        <div key={i} className={`relative flex-1 rounded-t-sm ${className}`} style={{ height: `${h}%` }}>
+          {windows && (
+            <div className="absolute inset-1.5 grid grid-cols-2 gap-1 opacity-80">
+              {Array.from({ length: 6 }, (_, j) => (
+                <span key={j} className={`h-1.5 ${(i + j) % 3 === 0 ? "bg-warning/70" : (i + j) % 5 === 0 ? "bg-primary/60" : "bg-transparent"}`} />
+              ))}
+            </div>
+          )}
+          {i % 4 === 2 && <span className="absolute -top-3 left-1/2 h-3 w-px bg-secondary"><span className="absolute -top-1 -left-0.5 size-1.5 rounded-full bg-secondary shadow-[0_0_8px_var(--secondary)]" /></span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Side-view neon race track. Layout only; game logic will drive `progress` and `typed` later. */
 export function RaceScene({ lanes, sentence, typed = 0 }: { lanes: Lane[]; sentence: string; typed?: number }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-border bg-night">
-      {/* skyline */}
-      <div className="relative h-28 sm:h-36">
-        <div className="absolute inset-0 bg-linear-to-b from-background to-night" />
-        <div className="absolute inset-x-0 bottom-0 flex items-end gap-1 px-2">
-          {SKYLINE.map((h, i) => (
-            <div key={i} className="relative flex-1 bg-skyline" style={{ height: `${h}%` }}>
-              {i % 3 === 0 && <span className="absolute left-1/3 top-3 size-1 bg-warning/70" />}
-              {i % 4 === 1 && <span className="absolute right-1/4 top-6 size-1 bg-primary/60" />}
-            </div>
-          ))}
+    <div className="relative overflow-hidden rounded-2xl border-2 border-primary/40 bg-night shadow-neon">
+      {/* sky */}
+      <div className="relative h-32 overflow-hidden bg-linear-to-b from-sky-top via-sky-mid to-sky-low sm:h-44">
+        <div className="absolute right-[12%] top-4 size-14 rounded-full bg-sun shadow-[0_0_60px_var(--secondary)] sm:size-20"
+          style={{ backgroundImage: "repeating-linear-gradient(transparent 0 60%, var(--sky-mid) 60% 68%)", backgroundSize: "100% 12px", backgroundPosition: "0 55%" }} />
+        <div className="absolute inset-0 h-full" style={{ animation: "parallax 40s linear infinite" }}>
+          <div className="absolute inset-x-0 bottom-0 h-3/4 opacity-60"><Skyline heights={[...FAR, ...FAR]} className="bg-skyline-far" /></div>
         </div>
+        <div className="absolute inset-x-0 bottom-0 h-2/3"><Skyline heights={NEAR} className="bg-skyline" windows /></div>
       </div>
-      {/* road */}
-      <div className="relative bg-asphalt">
+      {/* guard rail */}
+      <div className="h-3 border-y-2 border-primary/70 bg-[repeating-linear-gradient(90deg,var(--warning)_0_18px,var(--night)_18px_36px)] shadow-[0_0_14px_var(--primary)]" style={{ animation: "dash-scroll 0.6s linear infinite" }} />
+      {/* track */}
+      <div className="relative bg-asphalt" style={{ backgroundImage: "radial-gradient(var(--skyline) 1px, transparent 1px)", backgroundSize: "6px 6px" }}>
+        {/* start + finish lines */}
+        <div className="absolute inset-y-0 left-[6%] z-0 w-3 bg-[repeating-conic-gradient(var(--foreground)_0_25%,var(--night)_0_50%)] bg-size-[12px_12px] opacity-70" />
+        <div className="absolute inset-y-0 right-4 z-0 w-4 bg-[repeating-conic-gradient(var(--foreground)_0_25%,var(--night)_0_50%)] bg-size-[16px_16px]" />
+        <div className="absolute right-10 top-1 z-0 font-display text-[10px] font-black tracking-[0.3em] text-warning text-glow">FINISH</div>
+        {[25, 50, 75].map((m) => (
+          <span key={m} className="absolute bottom-0 z-0 font-display text-[9px] text-muted-foreground/50" style={{ left: `${m}%` }}>{m}%</span>
+        ))}
         {lanes.map((lane, i) => (
-          <div key={lane.id} className={`relative flex items-center ${lane.isPlayer ? "h-28 sm:h-32" : "h-16 sm:h-20"} ${i > 0 ? "border-t-2 border-dashed border-foreground/15" : ""}`}>
-            <div className="absolute z-10 w-20 sm:w-28" style={{ left: `calc(${lane.progress * 80}% + 4px)` }}>
-              <Bike look={lane.look} className="w-full" glow={!!lane.isPlayer} />
+          <div key={lane.id} className={`relative flex items-center ${lane.isPlayer ? "h-32 border-t-2 border-primary/60 bg-primary/5 sm:h-36" : "h-20 sm:h-24"}`}>
+            {i > 0 && !lane.isPlayer && <div className="absolute inset-x-0 top-0 h-0.5 bg-[repeating-linear-gradient(90deg,var(--foreground)_0_28px,transparent_28px_56px)] opacity-25" style={{ animation: "dash-scroll 0.5s linear infinite" }} />}
+            <div className={`absolute z-10 ${lane.isPlayer ? "top-1 w-28 sm:w-36" : "w-24 sm:w-28"}`} style={{ left: `calc(${lane.progress * 78}% + 2%)` }}>
+              <div className="relative">
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border px-2 py-0.5 font-display text-[9px] font-bold tracking-wider bg-night"
+                  style={{ borderColor: lane.color, color: lane.color, boxShadow: `0 0 10px ${lane.color}` }}>
+                  {lane.isPlayer ? `▶ ${lane.name.toUpperCase()}` : lane.name.split(" ")[1]?.toUpperCase()}
+                </span>
+                <Bike look={lane.look} className="w-full" glow={!!lane.isPlayer} moving />
+              </div>
             </div>
-            <span className="absolute right-3 top-1 font-display text-[10px] tracking-widest" style={{ color: lane.color }}>
-              {lane.name.toUpperCase()}
-            </span>
             {lane.isPlayer && (
-              <p className="absolute bottom-3 left-24 right-3 truncate font-mono text-lg tracking-wide sm:left-32 sm:text-2xl" style={{ transform: "perspective(400px) rotateX(25deg)" }}>
+              <p className="absolute bottom-2 left-4 right-10 truncate rounded-md px-2 font-mono text-lg font-semibold tracking-wide sm:text-2xl"
+                style={{ transform: "perspective(500px) rotateX(28deg)", transformOrigin: "bottom" }}>
                 <span className="text-primary text-glow">{sentence.slice(0, typed)}</span>
-                <span className="text-foreground/40">{sentence.slice(typed)}</span>
+                <span className="rounded-sm bg-warning px-0.5 text-night">{sentence.charAt(typed) || " "}</span>
+                <span className="text-foreground/50">{sentence.slice(typed + 1)}</span>
               </p>
             )}
           </div>
         ))}
       </div>
+      <div className="h-2 bg-[repeating-linear-gradient(90deg,var(--destructive)_0_18px,var(--foreground)_18px_36px)]" style={{ animation: "dash-scroll 0.6s linear infinite" }} />
     </div>
   );
 }

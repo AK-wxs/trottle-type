@@ -46,7 +46,7 @@ function Garage() {
             style={{ transform: "rotateX(70deg)", animation: "spin-slow 12s linear infinite" }}
           />
         </div>
-        <Bike look={look} glow className="relative z-10 mb-14 w-72 sm:w-96" />
+        <Bike look={look} glow className="relative z-10 mb-14 w-80 sm:w-[26rem]" />
       </section>
 
       <section className="mt-6 space-y-6 rounded-2xl border border-border bg-card/60 p-5">

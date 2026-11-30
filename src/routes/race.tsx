@@ -20,6 +20,7 @@ export const Route = createFileRoute("/race")({
 });
 
 const SAMPLE = "the city lights blur as you lean into the final curve";
+const showLights = false; // toggle to preview the countdown overlay
 const SAMPLE_PROGRESS = [0.3, 0.45, 0.2, 0.6];
 
 function Race() {
@@ -41,11 +42,11 @@ function Race() {
             </div>
           ))}
         </div>
-        <div className="flex size-20 items-center justify-center rounded-2xl border-2 border-secondary bg-card font-display text-4xl font-black text-secondary text-glow">P2</div>
+        <div className="flex size-20 -rotate-6 items-center justify-center rounded-2xl border-2 border-secondary bg-card font-display text-4xl font-black text-secondary text-glow">P2</div>
       </div>
       <div className="relative">
         <RaceScene lanes={lanes} sentence={SAMPLE} typed={14} />
-        <TrafficLight stage={1} />
+        {showLights && <TrafficLight stage={1} />}
       </div>
       <p className="text-center font-mono text-xs text-muted-foreground">Race preview — gameplay coming soon. <Link to="/results" className="text-primary underline">See results screen</Link></p>
     </main>

@@ -67,6 +67,11 @@
   --color-night: var(--night);
   --color-skyline: var(--skyline);
   --color-asphalt: var(--asphalt);
+  --color-sky-top: var(--sky-top);
+  --color-sky-mid: var(--sky-mid);
+  --color-sky-low: var(--sky-low);
+  --color-sun: var(--sun);
+  --color-skyline-far: var(--skyline-far);
   --color-gold: var(--gold);
   --color-silver: var(--silver);
   --color-bronze: var(--bronze);
@@ -109,6 +114,11 @@
   --night: oklch(0.14 0.05 275);
   --skyline: oklch(0.22 0.05 275);
   --asphalt: oklch(0.2 0.02 270);
+  --sky-top: oklch(0.14 0.06 285);
+  --sky-mid: oklch(0.28 0.14 320);
+  --sky-low: oklch(0.45 0.18 350);
+  --sun: oklch(0.82 0.15 60);
+  --skyline-far: oklch(0.3 0.1 300);
   --gold: oklch(0.84 0.16 84);
   --silver: oklch(0.82 0.02 250);
   --bronze: oklch(0.65 0.12 55);
@@ -150,6 +160,11 @@
 }
 @keyframes spin-slow { to { transform: rotateX(70deg) rotateZ(360deg); } }
 @keyframes road-move { to { background-position: 0 80px; } }
+@keyframes wheel-spin { to { transform: rotate(360deg); } }
+@keyframes flame { from { transform: scaleX(0.8); opacity: .7; } to { transform: scaleX(1.2); opacity: 1; } }
+@keyframes parallax { to { transform: translateX(-50%); } }
+@keyframes dash-scroll { to { background-position: -36px 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: 0s !important; animation-iteration-count: 1 !important; } }
 @utility animate-blink { animation: blink 1s steps(1) infinite; }
 @utility animate-engine { animation: engine-shake 0.12s linear infinite; }
 
