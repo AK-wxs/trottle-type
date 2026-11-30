@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Race scene, bike SVG, rivals and player profile live in src/game/; routes only compose them. Why: user will add race logic there later.
+- Player name, bike look and difficulty persist in localStorage (read in useEffect via useProfile). Why: user spec, no accounts.
