@@ -67,7 +67,7 @@ function Landing() {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(circle 260px at var(--x) var(--y), transparent 0%, color-mix(in oklab, var(--night) 70%, transparent) 45%, var(--night) 75%)",
+            "radial-gradient(circle 260px at var(--x) var(--y), transparent 0%, color-mix(in oklab, var(--night) 60%, transparent) 45%, color-mix(in oklab, var(--night) 78%, transparent) 75%)",
         }}
       />
       <div className="relative z-10 flex flex-col items-center gap-4 px-6 text-center">
