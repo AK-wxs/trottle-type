@@ -17,7 +17,7 @@ export function MiniMap({ racers }: { racers: Racer[] }) {
             key={r.id}
             title={r.name}
             className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full"
-            style={{ left: `${r.progress * 100}%`, background: r.color, boxShadow: `0 0 10px ${r.color}` }}
+            style={{ left: `${Math.max(0, Math.min(100, r.progress * 100))}%`, background: r.color, boxShadow: `0 0 10px ${r.color}` }}
           />
         ))}
       </div>

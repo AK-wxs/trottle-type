@@ -163,6 +163,8 @@
 @keyframes spin-slow { to { transform: rotateX(70deg) rotateZ(360deg); } }
 @keyframes road-move { to { background-position: 0 80px; } }
 @keyframes wheel-spin { to { transform: rotate(360deg); } }
+@keyframes bike-wobble { 0%,100% { transform: translateX(0) rotate(0); } 25% { transform: translateX(-4px) rotate(-1deg); } 75% { transform: translateX(4px) rotate(1deg); } }
+@keyframes speed-streak { to { transform: translateX(-28px); opacity: 0.15; } }
 @keyframes flame { from { transform: scaleX(0.8); opacity: .7; } to { transform: scaleX(1.2); opacity: 1; } }
 @keyframes parallax { to { transform: translateX(-50%); } }
 @keyframes dash-scroll { to { background-position: -36px 0; } }

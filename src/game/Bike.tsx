@@ -3,13 +3,14 @@ import type { BikeLook } from "./profile";
 
 const OUT = "#05071A";
 
-function Wheel({ cx, style, spin }: { cx: number; style: BikeLook["wheel"]; spin?: boolean }) {
+function Wheel({ cx, style, speed }: { cx: number; style: BikeLook["wheel"]; speed: number }) {
   const cy = 122;
+  const spinDuration = Math.max(0.18, 0.62 - speed * 0.28);
   return (
     <g>
       <circle cx={cx} cy={cy} r={27} fill="#11142E" stroke={OUT} strokeWidth={4} />
       <circle cx={cx} cy={cy} r={21} fill="#1C2148" />
-      <g style={spin ? { transformOrigin: `${cx}px ${cy}px`, animation: "wheel-spin 0.35s linear infinite" } : undefined}>
+      <g style={speed > 0.01 ? { transformOrigin: `${cx}px ${cy}px`, animation: `wheel-spin ${spinDuration}s linear infinite` } : undefined}>
         {style === "spokes" &&
           [0, 36, 72, 108, 144].map((a) => (
             <rect key={a} x={cx - 1.5} y={cy - 19} width={3} height={38} rx={1.5} fill="#CBD5E1" transform={`rotate(${a} ${cx} ${cy})`} />
@@ -30,12 +31,34 @@ function Wheel({ cx, style, spin }: { cx: number; style: BikeLook["wheel"]; spin
   );
 }
 
-/** Cartoon sport bike with tucked rider. Colors come from `look`; `moving` adds exhaust, speed lines and wheel spin. */
-export function Bike({ look, className, glow, moving }: { look: BikeLook; className?: string; glow?: boolean; moving?: boolean }) {
+/** Cartoon sport bike with tucked rider. Colors come from `look`; speed drives its motion effects. */
+export function Bike({
+  look,
+  className,
+  glow,
+  speed = 0,
+  wobble = false,
+  reducedMotion = false,
+}: {
+  look: BikeLook;
+  className?: string;
+  glow?: boolean;
+  speed?: number;
+  wobble?: boolean;
+  reducedMotion?: boolean;
+}) {
   const id = useId().replace(/:/g, "");
   const fairing = "M62 104 L84 78 L118 70 L150 58 L186 62 L206 82 L198 100 L170 108 L100 112 Z";
+  const motionSpeed = Math.max(0, Math.min(1.4, speed));
   return (
-    <svg viewBox="0 0 250 160" className={className} role="img" aria-label="Motorbike" overflow="visible">
+    <svg
+      viewBox="0 0 250 160"
+      className={className}
+      role="img"
+      aria-label="Motorbike"
+      overflow="visible"
+      style={wobble && !reducedMotion ? { animation: "bike-wobble 220ms ease-in-out" } : undefined}
+    >
       <defs>
         <clipPath id={`${id}c`}><path d={fairing} /></clipPath>
         <linearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1">
@@ -51,18 +74,23 @@ export function Bike({ look, className, glow, moving }: { look: BikeLook; classN
       </defs>
       {glow && <ellipse cx={125} cy={152} rx={110} ry={7} fill={look.body} opacity={0.45} />}
       <ellipse cx={125} cy={150} rx={96} ry={4} fill="#000" opacity={0.5} />
-      {moving && (
-        <g stroke={look.body} strokeLinecap="round" opacity={0.7}>
+      {motionSpeed > 0.05 && !reducedMotion && (
+        <g
+          stroke={look.body}
+          strokeLinecap="round"
+          opacity={0.7}
+          style={{ animation: `speed-streak ${Math.max(0.12, 0.5 - motionSpeed * 0.2)}s linear infinite` }}
+        >
           <line x1={-30} y1={72} x2={20} y2={72} strokeWidth={3} />
           <line x1={-50} y1={92} x2={10} y2={92} strokeWidth={2} />
           <line x1={-20} y1={110} x2={25} y2={110} strokeWidth={2.5} />
-          <ellipse cx={18} cy={104} rx={22} ry={8} fill={`url(#${id}f)`} stroke="none" style={{ animation: "flame 0.12s ease-in-out infinite alternate" }} />
+          <ellipse cx={18} cy={104} rx={22} ry={8} fill={`url(#${id}f)`} stroke="none" style={{ animation: `flame ${Math.max(0.12, 0.32 - motionSpeed * 0.1)}s ease-in-out infinite alternate` }} />
         </g>
       )}
       {/* exhaust */}
       <path d="M34 100 L92 108 L92 116 L36 108 Z" fill="#94A3B8" stroke={OUT} strokeWidth={3} strokeLinejoin="round" />
-      <Wheel cx={64} style={look.wheel} spin={!!moving} />
-      <Wheel cx={196} style={look.wheel} spin={!!moving} />
+      <Wheel cx={64} style={look.wheel} speed={motionSpeed} />
+      <Wheel cx={196} style={look.wheel} speed={motionSpeed} />
       {/* swingarm + fork */}
       <path d="M64 122 L120 108" stroke={OUT} strokeWidth={9} strokeLinecap="round" />
       <path d="M64 122 L120 108" stroke="#475569" strokeWidth={4} strokeLinecap="round" />

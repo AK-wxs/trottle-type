@@ -30,5 +30,5 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Race scene, bike SVG, rivals and player profile live in src/game/; routes only compose them. Why: user will add race logic there later.
+- Race visuals, player profile, pure game rules, and gameplay hooks live in src/game/; routes compose them. Why: game behavior stays separate from presentation.
 - Player name, bike look and difficulty persist in localStorage (read in useEffect via useProfile). Why: user spec, no accounts.

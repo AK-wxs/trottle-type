@@ -30,7 +30,24 @@ function Skyline({ heights, className, windows }: { heights: number[]; className
 }
 
 /** Side-view neon race track. Layout only; game logic will drive `progress` and `typed` later. */
-export function RaceScene({ lanes, sentence, typed = 0 }: { lanes: Lane[]; sentence: string; typed?: number }) {
+export function RaceScene({
+  lanes,
+  sentence,
+  typed = 0,
+  wrongCharacter = null,
+  speed = 0,
+  wobble = false,
+  reducedMotion = false,
+}: {
+  lanes: Lane[];
+  sentence: string;
+  typed?: number;
+  wrongCharacter?: string | null;
+  speed?: number;
+  wobble?: boolean;
+  reducedMotion?: boolean;
+}) {
+  const dashDuration = Math.max(0.18, 1.2 - speed * 0.65);
   return (
     <div className="relative overflow-hidden rounded-2xl border-2 border-primary/40 bg-night shadow-neon">
       {/* sky */}
@@ -43,7 +60,7 @@ export function RaceScene({ lanes, sentence, typed = 0 }: { lanes: Lane[]; sente
         <div className="absolute inset-x-0 bottom-0 h-2/3"><Skyline heights={NEAR} className="bg-skyline" windows /></div>
       </div>
       {/* guard rail */}
-      <div className="h-3 border-y-2 border-primary/70 bg-[repeating-linear-gradient(90deg,var(--warning)_0_18px,var(--night)_18px_36px)] shadow-[0_0_14px_var(--primary)]" style={{ animation: "dash-scroll 0.6s linear infinite" }} />
+      <div className="h-3 border-y-2 border-primary/70 bg-[repeating-linear-gradient(90deg,var(--warning)_0_18px,var(--night)_18px_36px)] shadow-[0_0_14px_var(--primary)]" style={{ animation: !reducedMotion && speed > 0.02 ? `dash-scroll ${dashDuration}s linear infinite` : "none" }} />
       {/* track */}
       <div className="relative bg-asphalt" style={{ backgroundImage: "radial-gradient(var(--skyline) 1px, transparent 1px)", backgroundSize: "6px 6px" }}>
         {/* start + finish lines */}
@@ -54,29 +71,37 @@ export function RaceScene({ lanes, sentence, typed = 0 }: { lanes: Lane[]; sente
           <span key={m} className="absolute bottom-0 z-0 font-display text-[9px] text-muted-foreground/50" style={{ left: `${m}%` }}>{m}%</span>
         ))}
         {lanes.map((lane, i) => (
-          <div key={lane.id} className={`relative flex items-center ${lane.isPlayer ? "h-32 border-t-2 border-primary/60 bg-primary/5 sm:h-36" : "h-20 sm:h-24"}`}>
-            {i > 0 && !lane.isPlayer && <div className="absolute inset-x-0 top-0 h-0.5 bg-[repeating-linear-gradient(90deg,var(--foreground)_0_28px,transparent_28px_56px)] opacity-25" style={{ animation: "dash-scroll 0.5s linear infinite" }} />}
-            <div className={`absolute z-10 ${lane.isPlayer ? "top-1 w-28 sm:w-36" : "w-24 sm:w-28"}`} style={{ left: `calc(${lane.progress * 78}% + 2%)` }}>
+          <div key={lane.id} className={`relative flex items-center ${lane.isPlayer ? "h-36 border-t-2 border-primary/60 bg-primary/5 sm:h-40" : "h-20 sm:h-24"}`}>
+            {i > 0 && !lane.isPlayer && <div className="absolute inset-x-0 top-0 h-0.5 bg-[repeating-linear-gradient(90deg,var(--foreground)_0_28px,transparent_28px_56px)] opacity-25" style={{ animation: !reducedMotion && speed > 0.02 ? `dash-scroll ${dashDuration}s linear infinite` : "none" }} />}
+            <div className={`absolute z-10 ${lane.isPlayer ? "top-1 w-28 sm:w-36" : "w-24 sm:w-28"}`} style={{ left: `calc(${Math.max(0, Math.min(1.08, lane.progress)) * 83}% + 2%)` }}>
               <div className="relative">
                 <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border px-2 py-0.5 font-display text-[9px] font-bold tracking-wider bg-night"
                   style={{ borderColor: lane.color, color: lane.color, boxShadow: `0 0 10px ${lane.color}` }}>
                   {lane.isPlayer ? `▶ ${lane.name.toUpperCase()}` : lane.name.split(" ")[1]?.toUpperCase()}
                 </span>
-                <Bike look={lane.look} className="w-full" glow={!!lane.isPlayer} moving />
+                <Bike look={lane.look} className="w-full" glow={!!lane.isPlayer} speed={lane.isPlayer ? speed : 0} wobble={lane.isPlayer && wobble} reducedMotion={reducedMotion} />
               </div>
             </div>
             {lane.isPlayer && (
-              <p className="absolute bottom-2 left-4 right-10 truncate rounded-md px-2 font-mono text-lg font-semibold tracking-wide sm:text-2xl"
+              <p className="absolute bottom-2 left-4 right-10 rounded-md px-2 font-mono text-base font-semibold leading-6 sm:text-lg"
                 style={{ transform: "perspective(500px) rotateX(28deg)", transformOrigin: "bottom" }}>
-                <span className="text-primary text-glow">{sentence.slice(0, typed)}</span>
-                <span className="rounded-sm bg-warning px-0.5 text-night">{sentence.charAt(typed) || " "}</span>
-                <span className="text-foreground/50">{sentence.slice(typed + 1)}</span>
+                {Array.from(sentence).map((character, index) => {
+                  const className =
+                    index < typed
+                      ? "text-primary text-glow"
+                      : index === typed && wrongCharacter !== null
+                        ? "bg-warning text-destructive underline decoration-2 underline-offset-4"
+                        : index === typed
+                          ? "rounded-sm bg-warning px-0.5 text-night"
+                          : "text-foreground/50";
+                  return <span key={index} className={className}>{character === " " ? "\u00a0" : character}</span>;
+                })}
               </p>
             )}
           </div>
         ))}
       </div>
-      <div className="h-2 bg-[repeating-linear-gradient(90deg,var(--destructive)_0_18px,var(--foreground)_18px_36px)]" style={{ animation: "dash-scroll 0.6s linear infinite" }} />
+      <div className="h-2 bg-[repeating-linear-gradient(90deg,var(--destructive)_0_18px,var(--foreground)_18px_36px)]" style={{ animation: !reducedMotion && speed > 0.02 ? `dash-scroll ${dashDuration}s linear infinite` : "none" }} />
     </div>
   );
 }
