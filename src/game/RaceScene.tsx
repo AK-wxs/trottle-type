@@ -5,6 +5,8 @@ import type { Racer } from "./MiniMap";
 export interface Lane extends Racer {
   look: BikeLook;
   isPlayer?: boolean;
+  /** Visual speed for rival bikes (0 to 1.4). The player's speed comes from the `speed` prop. */
+  speed?: number;
 }
 
 const FAR = [30, 55, 40, 70, 45, 85, 35, 60, 50, 75, 40, 65, 55, 80, 45, 60, 35, 70];
@@ -79,7 +81,7 @@ export function RaceScene({
                   style={{ borderColor: lane.color, color: lane.color, boxShadow: `0 0 10px ${lane.color}` }}>
                   {lane.isPlayer ? `▶ ${lane.name.toUpperCase()}` : lane.name.split(" ")[1]?.toUpperCase()}
                 </span>
-                <Bike look={lane.look} className="w-full" glow={!!lane.isPlayer} speed={lane.isPlayer ? speed : 0} wobble={lane.isPlayer && wobble} reducedMotion={reducedMotion} />
+                <Bike look={lane.look} className="w-full" glow={!!lane.isPlayer} speed={lane.isPlayer ? speed : (lane.speed ?? 0)} wobble={lane.isPlayer && wobble} reducedMotion={reducedMotion} />
               </div>
             </div>
             {lane.isPlayer && (
