@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { RIVALS } from "./rivals";
+import { buildPlacings, rivalFinishMs, rivalProgress } from "./rivalSim";
+
+const LENGTH = 60;
+
+describe("rival simulation", () => {
+  it("starts at 0 and never goes backwards", () => {
+    for (const rival of RIVALS) {
+      expect(rivalProgress(rival, "Normal", LENGTH, 0)).toBe(0);
+      let last = 0;
+      for (let ms = 0; ms <= 60_000; ms += 100) {
+        const progress = rivalProgress(rival, "Normal", LENGTH, ms);
+        expect(progress).toBeGreaterThanOrEqual(last);
+        expect(progress).toBeLessThanOrEqual(1);
+        last = progress;
+      }
+    }
+  });
+
+  it("faster rivals finish sooner, and harder difficulty is faster", () => {
+    const [ravi, sana, priya] = RIVALS;
+    expect(rivalFinishMs(priya!, "Normal", LENGTH)).toBeLessThan(rivalFinishMs(sana!, "Normal", LENGTH));
+    expect(rivalFinishMs(sana!, "Normal", LENGTH)).toBeLessThan(rivalFinishMs(ravi!, "Normal", LENGTH));
+    expect(rivalFinishMs(ravi!, "Hard", LENGTH)).toBeLessThan(rivalFinishMs(ravi!, "Easy", LENGTH));
+  });
+
+  it("agrees with the progress curve at the finish time", () => {
+    for (const rival of RIVALS) {
+      const finish = rivalFinishMs(rival, "Normal", LENGTH);
+      expect(rivalProgress(rival, "Normal", LENGTH, finish)).toBeGreaterThanOrEqual(0.999);
+      expect(rivalProgress(rival, "Normal", LENGTH, finish - 500)).toBeLessThan(1);
+    }
+  });
+
+  it("puts the player first when they are quickest, and last when they are slowest", () => {
+    expect(buildPlacings("AK", 1000, "Normal", LENGTH)[0]?.id).toBe("you");
+    expect(buildPlacings("AK", 999_000, "Normal", LENGTH).at(-1)?.id).toBe("you");
+  });
+});
