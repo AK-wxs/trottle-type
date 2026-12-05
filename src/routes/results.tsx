@@ -71,7 +71,7 @@ function SpeedChart({ samples }: { samples: number[] }) {
 }
 
 function Results() {
-  const { name, look } = useProfile();
+  const { look } = useProfile();
   const [loaded, setLoaded] = useState(false);
   const [stats, setStats] = useState<RaceStats | null>(null);
   const [placings, setPlacings] = useState<Placing[] | null>(null);
