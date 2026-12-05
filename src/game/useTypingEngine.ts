@@ -11,6 +11,9 @@ import {
   type RaceState,
 } from "./engine";
 
+/** How long (ms) a wrong key keeps the bike stumbling before it recovers. */
+const STUMBLE_MS = 900;
+
 export function useTypingEngine(passage: string) {
   const [race, setRace] = useState<RaceState>(createRaceState);
   const raceRef = useRef(race);
@@ -20,7 +23,9 @@ export function useTypingEngine(passage: string) {
   const samplesRef = useRef(wpmSamples);
   const [visibleSpeed, setVisibleSpeed] = useState(0);
   const speedRef = useRef(0);
-  const errorSpeedRef = useRef(0);
+  const stumbleUntilRef = useRef(0);
+  const [stumbling, setStumbling] = useState(false);
+  const stumbleTimerRef = useRef<number | null>(null);
   const [wobble, setWobble] = useState(false);
   const wobbleTimerRef = useRef<number | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -77,14 +82,12 @@ export function useTypingEngine(passage: string) {
 
       let targetSpeed = 0;
       if (current.startedAt !== null && current.finishedAt === null) {
-        if (current.wrongCharacter !== null) {
-          targetSpeed = errorSpeedRef.current;
-        } else {
-          const recentWpm = rollingWpm(current.correctTimestamps, tick);
-          const lastActionAt = current.lastCorrectAt ?? current.startedAt;
-          const idleFactor = Math.max(0, 1 - Math.max(0, tick - lastActionAt) / 2000);
-          targetSpeed = Math.min(1.4, recentWpm / 60) * idleFactor;
-        }
+        const recentWpm = rollingWpm(current.correctTimestamps, tick);
+        const lastActionAt = current.lastCorrectAt ?? current.startedAt;
+        const idleFactor = Math.max(0, 1 - Math.max(0, tick - lastActionAt) / 2000);
+        targetSpeed = Math.min(1.4, recentWpm / 60) * idleFactor;
+        // Right after a wrong key the bike stays slow, then recovers on its own.
+        if (tick < stumbleUntilRef.current) targetSpeed *= 0.3;
       }
 
       const easedSpeed = speedRef.current + (targetSpeed - speedRef.current) * 0.22;
@@ -97,7 +100,7 @@ export function useTypingEngine(passage: string) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === " ") event.preventDefault();
+      if (event.key === " " || event.key === "Backspace") event.preventDefault();
       if (
         event.shiftKey ||
         event.ctrlKey ||
@@ -108,17 +111,19 @@ export function useTypingEngine(passage: string) {
       ) {
         return;
       }
-      if (event.key !== "Backspace" && event.key.length !== 1) return;
+      if (event.key.length !== 1) return;
 
       const current = raceRef.current;
       const next = applyRaceKey(current, passage, event.key, Date.now());
       if (next === current) return;
 
-      if (current.wrongCharacter === null && next.wrongCharacter !== null) {
-        const reducedSpeed = speedRef.current * 0.3;
-        speedRef.current = reducedSpeed;
-        errorSpeedRef.current = reducedSpeed;
-        setVisibleSpeed(reducedSpeed);
+      if (next.mistakes > current.mistakes) {
+        speedRef.current *= 0.3;
+        setVisibleSpeed(speedRef.current);
+        stumbleUntilRef.current = Date.now() + STUMBLE_MS;
+        setStumbling(true);
+        if (stumbleTimerRef.current !== null) window.clearTimeout(stumbleTimerRef.current);
+        stumbleTimerRef.current = window.setTimeout(() => setStumbling(false), STUMBLE_MS);
         if (!reducedMotion) {
           setWobble(true);
           if (wobbleTimerRef.current !== null) window.clearTimeout(wobbleTimerRef.current);
@@ -148,6 +153,7 @@ export function useTypingEngine(passage: string) {
   useEffect(
     () => () => {
       if (wobbleTimerRef.current !== null) window.clearTimeout(wobbleTimerRef.current);
+      if (stumbleTimerRef.current !== null) window.clearTimeout(stumbleTimerRef.current);
     },
     [],
   );
@@ -163,14 +169,16 @@ export function useTypingEngine(passage: string) {
     currentWpm,
     elapsedMs,
     isFinished: race.finishedAt !== null,
-    progress,
+    mistakes: race.mistakes,
     now,
+    progress,
     reducedMotion,
     result,
     startedAt: race.startedAt,
+    stumbling,
     typed: race.typed,
     visibleSpeed,
     wobble,
-    wrongCharacter: race.wrongCharacter,
+    wrongIndices: race.wrongIndices,
   };
 }
