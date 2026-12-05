@@ -17,3 +17,14 @@ export function choosePassage(random = Math.random): string {
   const index = Math.floor(random() * PASSAGES.length);
   return PASSAGES[index] ?? PASSAGES[0] ?? "the road leads onward beneath the city lights";
 }
+
+/** A longer race: several different passages joined into one text. */
+export function chooseRaceText(count = 3, random = Math.random): string {
+  const pool: string[] = [...PASSAGES];
+  const picked: string[] = [];
+  while (picked.length < count && pool.length > 0) {
+    const index = Math.floor(random() * pool.length);
+    picked.push(pool.splice(index, 1)[0] ?? "");
+  }
+  return picked.join(" ");
+}
