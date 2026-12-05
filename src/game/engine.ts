@@ -1,6 +1,10 @@
 export interface RaceState {
+  /** Where the cursor is. Every key moves it forward by one, right or wrong. */
   typed: number;
-  wrongCharacter: string | null;
+  /** How many of those keys were the right letter. */
+  correct: number;
+  /** Positions in the passage that were typed wrong (shown in red). */
+  wrongIndices: number[];
   mistakes: number;
   totalKeystrokes: number;
   correctTimestamps: number[];
@@ -22,7 +26,8 @@ export const RACE_RESULT_KEY = "tt:race-result";
 export function createRaceState(): RaceState {
   return {
     typed: 0,
-    wrongCharacter: null,
+    correct: 0,
+    wrongIndices: [],
     mistakes: 0,
     totalKeystrokes: 0,
     correctTimestamps: [],
@@ -37,33 +42,26 @@ export function startRace(state: RaceState, at: number): RaceState {
   return { ...state, startedAt: at };
 }
 
+/**
+ * One key press. A wrong letter is counted as a mistake and the cursor still moves on to
+ * the next letter, so there is nothing to fix. Backspace and other keys are ignored.
+ */
 export function applyRaceKey(state: RaceState, passage: string, key: string, at: number): RaceState {
   if (state.startedAt === null || state.finishedAt !== null) return state;
+  if (key.length !== 1) return state;
 
-  if (key === "Backspace") {
-    return state.wrongCharacter === null ? state : { ...state, wrongCharacter: null };
-  }
-
-  if (state.wrongCharacter !== null || key.length !== 1) return state;
-
-  const expected = passage.charAt(state.typed);
-  if (key !== expected) {
-    return {
-      ...state,
-      wrongCharacter: key,
-      mistakes: state.mistakes + 1,
-      totalKeystrokes: state.totalKeystrokes + 1,
-    };
-  }
-
+  const isCorrect = key === passage.charAt(state.typed);
   const typed = state.typed + 1;
   return {
     ...state,
     typed,
+    correct: isCorrect ? state.correct + 1 : state.correct,
+    wrongIndices: isCorrect ? state.wrongIndices : [...state.wrongIndices, state.typed],
+    mistakes: isCorrect ? state.mistakes : state.mistakes + 1,
     totalKeystrokes: state.totalKeystrokes + 1,
-    correctTimestamps: [...state.correctTimestamps, at],
-    lastCorrectAt: at,
-    finishedAt: typed === passage.length ? at : null,
+    correctTimestamps: isCorrect ? [...state.correctTimestamps, at] : state.correctTimestamps,
+    lastCorrectAt: isCorrect ? at : state.lastCorrectAt,
+    finishedAt: typed >= passage.length ? at : null,
   };
 }
 
@@ -72,8 +70,8 @@ export function rollingWpm(correctTimestamps: number[], now: number): number {
   return (recent / 5) * 20;
 }
 
-export function accuracyPercent(state: Pick<RaceState, "typed" | "totalKeystrokes">): number {
-  return state.totalKeystrokes === 0 ? 100 : Math.round((state.typed / state.totalKeystrokes) * 100);
+export function accuracyPercent(state: Pick<RaceState, "correct" | "totalKeystrokes">): number {
+  return state.totalKeystrokes === 0 ? 100 : Math.round((state.correct / state.totalKeystrokes) * 100);
 }
 
 export function createRaceStats(state: RaceState, wpmSamples: number[]): RaceStats {
@@ -81,7 +79,7 @@ export function createRaceStats(state: RaceState, wpmSamples: number[]): RaceSta
   const finish = state.finishedAt ?? start;
   const timeMs = Math.max(0, finish - start);
   const minutes = timeMs / 60_000;
-  const finalWpm = minutes === 0 ? 0 : Math.round((state.typed / 5 / minutes) * 10) / 10;
+  const finalWpm = minutes === 0 ? 0 : Math.round((state.correct / 5 / minutes) * 10) / 10;
 
   return {
     finalWpm,
