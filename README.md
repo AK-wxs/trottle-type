@@ -2,7 +2,7 @@
 
 **Your fingers are the engine.** Throttle Type is a neon night-highway typing race. The faster and more accurately you type, the faster your bike goes. Make a mistake and your bike stumbles. Race three rivals, climb the podium, and see exactly where you sped up and slowed down.
 
-**Play it live:** [add your published link here]
+**Play it live:** https://throttle-type.lovable.app
 
 ![The race screen: a custom bike on a hilly neon road, rivals alongside, and big scrolling text to type](docs/screenshots/race.png)
 
@@ -112,4 +112,4 @@ Designed and built with vibe coding using [Lovable](https://lovable.dev) and [Cl
 
 ## Author
 
-[Your name](https://github.com/AK-wxs)
+[Aarthi Kamble](https://github.com/AK-wxs)
